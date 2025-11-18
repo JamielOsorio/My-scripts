@@ -7,17 +7,13 @@ import operator
 error_dict = {}
 user_dict = {}
 
-def error_sifter(entry):
-        msg_type = entry.group(1)
-        msg = entry.group(2)
+def error_sifter(msg_type, msg):
         if msg_type == "ERROR":
                 if msg not in error_dict:
                         error_dict[msg] = 0
                 error_dict[msg] += 1
 
-def user_msg_counter(entry):
-        user = entry.group(3)
-        msg_type = entry.group(1)
+def user_msg_counter(msg_type, user):
         if user not in user_dict:
                 user_dict[user] = {"INFO": 0, "ERROR": 0}
         user_dict[user][msg_type] += 1
@@ -26,9 +22,9 @@ def main():
         with open ("syslog.log", "r") as f:
                 pattern = r"ticket: ([A-Z]+) (.+?)(?:\[#\d+\])? \((.*)\)"
                 for line in f:
-                        match = re.search(pattern, line)
-                        error_sifter(match)
-                        user_msg_counter(match)
+                        msg_type, msg, user = re.search(pattern, line).groups()
+                        error_sifter(msg_type, msg)
+                        user_msg_counter(msg_type, user)
                 
                 with open("error_message.csv", "w") as error_csv:
                         header_error = ["Error", "Count"]
@@ -47,5 +43,5 @@ def main():
                         user_stat = sorted(user_dict.items())
                         for person, stats in user_stat:
                                 writer.writerow({"Username": person, "INFO": stats["INFO"], "ERROR": stats["ERROR"]})
-
+        
 main()
